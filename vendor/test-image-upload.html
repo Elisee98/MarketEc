@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Image Upload</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .upload-area { 
+            border: 2px dashed #ccc; 
+            padding: 20px; 
+            text-align: center; 
+            cursor: pointer; 
+            margin: 20px 0;
+        }
+        .upload-area:hover { border-color: #007cba; background: #f0f8ff; }
+        .preview { margin: 20px 0; }
+        .preview img { width: 100px; height: 100px; object-fit: cover; margin: 5px; }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+        }
+        .success { background: #10b981; }
+        .error { background: #ef4444; }
+    </style>
+</head>
+<body>
+    <h2>Test Image Upload Functionality</h2>
+    
+    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+        <p>Click to select images</p>
+        <small>Test the image selection functionality</small>
+    </div>
+    
+    <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
+    
+    <div class="preview" id="preview"></div>
+    
+    <div id="info">
+        <p><strong>Selected files:</strong> <span id="fileCount">0</span></p>
+        <div id="fileList"></div>
+    </div>
+
+    <script>
+        let selectedFiles = [];
+        
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+        
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            console.log('Files selected:', e.target.files.length);
+            
+            if (e.target.files.length === 0) {
+                showNotification('No files selected', 'error');
+                return;
+            }
+            
+            selectedFiles = [];
+            const preview = document.getElementById('preview');
+            const fileList = document.getElementById('fileList');
+            
+            preview.innerHTML = '';
+            fileList.innerHTML = '';
+            
+            for (let file of e.target.files) {
+                console.log('Processing file:', file.name, file.type, file.size);
+                
+                if (file.type.startsWith('image/')) {
+                    if (file.size > 5 * 1024 * 1024) {
+                        showNotification(`${file.name} is too large (max 5MB)`, 'error');
+                        continue;
+                    }
+                    
+                    selectedFiles.push(file);
+                    
+                    // Create preview
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        preview.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                    
+                    // Add to file list
+                    const fileInfo = document.createElement('div');
+                    fileInfo.innerHTML = `
+                        <strong>${file.name}</strong> - 
+                        ${file.type} - 
+                        ${(file.size / 1024 / 1024).toFixed(2)} MB
+                    `;
+                    fileList.appendChild(fileInfo);
+                    
+                } else {
+                    showNotification(`${file.name} is not a valid image`, 'error');
+                }
+            }
+            
+            document.getElementById('fileCount').textContent = selectedFiles.length;
+            
+            if (selectedFiles.length > 0) {
+                showNotification(`${selectedFiles.length} images selected successfully`, 'success');
+            }
+        });
+        
+        // Test drag and drop
+        const uploadArea = document.querySelector('.upload-area');
+        
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#007cba';
+            this.style.background = '#f0f8ff';
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#ccc';
+            this.style.background = '';
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '#ccc';
+            this.style.background = '';
+            
+            const files = e.dataTransfer.files;
+            console.log('Files dropped:', files.length);
+            
+            // Simulate file input change
+            const fileInput = document.getElementById('fileInput');
+            fileInput.files = files;
+            fileInput.dispatchEvent(new Event('change'));
+        });
+    </script>
+</body>
+</html>
